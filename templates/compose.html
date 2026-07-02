@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Send Pitch - Outreach Suite</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Navigation Header -->
+        <header>
+            <a href="/" class="logo">🚀 Outreach<span>Suite</span></a>
+            <nav>
+                <a href="/">Dashboard</a>
+                <a href="/search">Find Developers</a>
+                <a href="/compose" class="active">Send Emails</a>
+                <a href="/tracker">Tracker</a>
+                <a href="/settings">Settings</a>
+            </nav>
+        </header>
+
+        {% if not leads %}
+        <div class="card" style="text-align: center; padding: 4rem 2rem;">
+            <div style="font-size: 3rem; margin-bottom: 1.5rem;">🕵️‍♂️</div>
+            <h2 style="margin-bottom: 1rem;">No leads available yet</h2>
+            <p style="color: var(--text-secondary); max-width: 480px; margin: 0 auto 2rem;">You need to scrape some app developer leads before composing your outreach email.</p>
+            <a href="/search" class="btn">🔍 Go Search Developers</a>
+        </div>
+        {% else %}
+        
+        <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 2rem; align-items: start;">
+            
+            <!-- Left Side: Lead Selector Card -->
+            <div class="card" style="padding: 1.5rem; max-height: 80vh; overflow-y: auto;">
+                <h3 style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
+                    Select Recipients
+                    <span style="font-size: 0.8rem; background-color: var(--bg-tertiary); padding: 0.2rem 0.5rem; border-radius: 4px;" id="selected-count">0 selected</span>
+                </h3>
+                <div style="margin-bottom: 1rem; display: flex; gap: 0.5rem;">
+                    <button class="btn btn-secondary" style="flex: 1; padding: 0.4rem 0.5rem; font-size: 0.8rem;" onclick="selectAllLeads(true)">All</button>
+                    <button class="btn btn-secondary" style="flex: 1; padding: 0.4rem 0.5rem; font-size: 0.8rem;" onclick="selectAllLeads(false)">None</button>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    {% for lead in leads %}
+                    <label class="flex-center" style="cursor: pointer; padding: 0.5rem; border-radius: 0.35rem; background-color: var(--bg-primary); border: 1px solid var(--border-color); margin-bottom: 0;">
+                        <input type="checkbox" value="{{ lead.id }}" class="compose-lead-chk" onchange="updateSelectedCount()" style="width: auto; margin-right: 0.5rem;">
+                        <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%;">
+                            <strong style="font-size: 0.9rem; display: block; overflow: hidden; text-overflow: ellipsis;">{{ lead.app_name }}</strong>
+                            <span style="font-size: 0.75rem; color: var(--text-secondary);">{{ lead.developer_name }} ({{ lead.email }})</span>
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Right Side: Email Settings & Editor -->
+            <div>
+                <!-- Email Account and Template Pickers -->
+                <div class="card" style="margin-bottom: 1.5rem; padding: 1.5rem;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label>Send From Account</label>
+                            <select id="sender-account">
+                                {% for acc in accounts %}
+                                <option value="{{ acc.id }}" {{ 'selected' if acc.is_default else '' }}>{{ acc.label }} ({{ acc.email }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label>Choose Pitch Template</label>
+                            <select id="template-select" onchange="loadTemplate(this.value)">
+                                <option value="">Select a template...</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Editor Card -->
+                <div class="card" style="padding: 1.5rem;">
+                    <h3 class="card-title" style="margin-bottom: 1rem;">Email Content</h3>
+                    <div class="form-group">
+                        <label>Subject Link (use <code style="color: var(--accent);">{{'{{'}}app_name}}</code> for auto-naming)</label>
+                        <input type="text" id="email-subject" placeholder="e.g. Call about your app {{'{{'}}app_name}}?">
+                    </div>
+                    <div class="form-group">
+                        <label>Message Body</label>
+                        <textarea id="email-body" rows="12" style="resize: vertical; font-family: inherit; font-size: 0.95rem;" placeholder="Write your pitch here... Use placeholders like {{'{{'}}developer_name}} and {{'{{'}}calendly_link}} to personalize it automatically."></textarea>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem;">
+                        <span id="sending-progress" style="font-size: 0.9rem; color: var(--warning); display: none;">
+                            <span class="spinner" style="width:16px; height:16px; border-width:2px; vertical-align: middle;"></span> Sending emails...
+                        </span>
+                        <button onclick="sendCampaign()" id="send-btn" class="btn" style="margin-left: auto;">
+                            🚀 Send to Selected Leads
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- Hidden Template Payload -->
+    <script>
+        // Load built-in templates from mailer/templates.py via back-end config/parsing if needed, or simple local definitions
+        const localTemplates = [
+            {
+                name: "Quick Meeting Ask",
+                subject: "Quick call about {{app_name}}?",
+                body: "Hi {{developer_name}},\n\nI came across {{app_name}} and really like what you've built.\n\nI'd love to jump on a quick 15-minute call to explore if there's a way we could work together — whether that's a partnership, collaboration, or just sharing ideas.\n\nWould any of these times work for you?\n{{calendly_link}}\n\nLooking forward to connecting!\n\n{{sender_name}}"
+            },
+            {
+                name: "Partnership Pitch",
+                subject: "Partnership opportunity — {{app_name}}",
+                body: "Hi {{developer_name}},\n\nI've been following {{app_name}} and I think there's a genuine opportunity for us to collaborate and grow together.\n\nI work with app developers to help them reach more users and increase revenue — and I think your app is a great fit for what we do.\n\nI'd love to tell you more on a quick call. You can book a time that works for you here:\n{{calendly_link}}\n\nNo pressure at all — just a quick chat to see if there's a fit.\n\nBest,\n{{sender_name}}"
+            },
+            {
+                name: "Collaboration Offer",
+                subject: "Loved {{app_name}} — want to explore something together?",
+                body: "Hey {{developer_name}},\n\nJust downloaded {{app_name}} — great work on it!\n\nI'm reaching out because I think we could do something interesting together. I have an audience/network that I think would genuinely benefit from your app, and I'd love to explore a collaboration.\n\nWorth a 20-minute call to explore?\n{{calendly_link}}\n\nEither way, keep up the great work!\n\n{{sender_name}}"
+            }
+        ];
+
+        window.onload = function() {
+            const selectEl = document.getElementById('template-select');
+            if (selectEl) {
+                localTemplates.forEach((t, i) => {
+                    const opt = document.createElement('option');
+                    opt.value = i;
+                    opt.innerText = t.name;
+                    selectEl.appendChild(opt);
+                });
+            }
+        };
+
+        function loadTemplate(index) {
+            if (index === '') {
+                document.getElementById('email-subject').value = '';
+                document.getElementById('email-body').value = '';
+                return;
+            }
+            const t = localTemplates[index];
+            document.getElementById('email-subject').value = t.subject;
+            document.getElementById('email-body').value = t.body;
+        }
+
+        function selectAllLeads(val) {
+            const chks = document.querySelectorAll('.compose-lead-chk');
+            chks.forEach(chk => chk.checked = val);
+            updateSelectedCount();
+        }
+
+        function updateSelectedCount() {
+            const count = document.querySelectorAll('.compose-lead-chk:checked').length;
+            document.getElementById('selected-count').innerText = `${count} selected`;
+        }
+
+        async function sendCampaign() {
+            const selectedChks = document.querySelectorAll('.compose-lead-chk:checked');
+            if (selectedChks.length === 0) {
+                alert('Please select at least one recipient lead from the left pane.');
+                return;
+            }
+
+            const accountId = document.getElementById('sender-account').value;
+            const subject = document.getElementById('email-subject').value.trim();
+            const body = document.getElementById('email-body').value.trim();
+            const tplSelect = document.getElementById('template-select');
+            const templateName = tplSelect.options[tplSelect.selectedIndex].text || 'Custom';
+
+            if (!subject || !body) {
+                alert('Subject and Body cannot be empty.');
+                return;
+            }
+
+            const leadIds = Array.from(selectedChks).map(chk => parseInt(chk.value));
+            
+            const btn = document.getElementById('send-btn');
+            const progress = document.getElementById('sending-progress');
+            btn.disabled = true;
+            progress.style.display = 'inline-block';
+
+            try {
+                const res = await apiCall('/api/send', 'POST', {
+                    lead_ids: leadIds,
+                    account_id: parseInt(accountId),
+                    template_name: templateName,
+                    subject,
+                    body
+                });
+
+                if (res.ok) {
+                    const failedCount = res.results.filter(r => !r.ok).length;
+                    const successCount = res.results.filter(r => r.ok).length;
+                    alert(`Email dispatch completed!\nSent: ${successCount}\nFailed: ${failedCount}`);
+                    window.location.href = '/tracker';
+                } else {
+                    alert('Error sending campaign: ' + res.error);
+                }
+            } catch (e) {
+                alert('Connection/sending failure: ' + e.message);
+            } finally {
+                btn.disabled = false;
+                progress.style.display = 'none';
+            }
+        }
+    </script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

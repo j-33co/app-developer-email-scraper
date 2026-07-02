@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find Developers - Outreach Suite</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Navigation Header -->
+        <header>
+            <a href="/" class="logo">🚀 Outreach<span>Suite</span></a>
+            <nav>
+                <a href="/">Dashboard</a>
+                <a href="/search" class="active">Find Developers</a>
+                <a href="/compose">Send Emails</a>
+                <a href="/tracker">Tracker</a>
+                <a href="/settings">Settings</a>
+            </nav>
+        </header>
+
+        <!-- Search Form Card -->
+        <div class="card">
+            <h2 class="card-title">Search App Stores</h2>
+            <form onsubmit="runScrape(event)" style="display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 1rem; align-items: flex-end;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>Keyword or Category</label>
+                    <input type="text" id="search-keyword" placeholder="e.g. fitness tracker, photo editor, habits" required>
+                </div>
+                
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>Platform</label>
+                    <select id="search-platform">
+                        <option value="both">Both App Stores</option>
+                        <option value="play">Google Play Store</option>
+                        <option value="appstore">Apple App Store</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>Limit per platform</label>
+                    <input type="number" id="search-limit" value="20" min="5" max="50">
+                </div>
+
+                <button type="submit" id="scrape-btn" class="btn" style="height: 43px;">
+                    🔍 Find Apps
+                </button>
+            </form>
+        </div>
+
+        <!-- Scrape Loading Spinner -->
+        <div id="scrape-loading" style="display: none; text-align: center; padding: 3rem 0;">
+            <div class="spinner" style="width: 48px; height: 48px; margin-bottom: 1rem;"></div>
+            <p style="color: var(--text-secondary);">Scraping developer profiles and extracting contact emails... This can take up to a minute.</p>
+        </div>
+
+        <!-- Search Results -->
+        <div id="scrape-results">
+            <!-- Populated via AJAX in app.js -->
+        </div>
+
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

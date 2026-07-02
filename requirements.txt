@@ -1,6 +1,11 @@
-
+flask>=3.0.0
+flask-cors>=4.0.0
+python-dotenv>=1.0.0
 google-play-scraper>=1.2.7
-APP-STORE-SCRAPER>=0.3.5
-requests
+app-store-scraper>=0.3.5
+requests>=2.31.0
 APScheduler>=3.10.4
 supabase>=2.3.0
+yagmail>=0.15.293
+secure-smtplib>=0.1.1
+itsdangerous>=2.1.2

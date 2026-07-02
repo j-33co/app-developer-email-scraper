@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Outreach Suite</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Navigation Header -->
+        <header>
+            <a href="/" class="logo">🚀 Outreach<span>Suite</span></a>
+            <nav>
+                <a href="/" class="active">Dashboard</a>
+                <a href="/search">Find Developers</a>
+                <a href="/compose">Send Emails</a>
+                <a href="/tracker">Tracker</a>
+                <a href="/settings">Settings</a>
+            </nav>
+        </header>
+
+        <!-- Supabase Sync Banner (One-click sync prompt if credentials not in env) -->
+        <div id="sync-banner" class="sync-banner {{ 'synced' if supabase_configured else '' }}">
+            <div>
+                <strong class="banner-msg">
+                    {% if supabase_configured %}
+                    ● Database connected and synced with your partner.
+                    {% else %}
+                    ℹ️ Leads are saved locally on your Mac (App is working!). Click Sync to share them with your partner.
+                    {% endif %}
+                </strong>
+            </div>
+            <div>
+                <button id="sync-btn" onclick="triggerSync()" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.4rem 0.8rem; border-color: rgba(255,255,255,0.15);">
+                    🔄 Sync to Shared DB
+                </button>
+                <span id="sync-status-text" style="margin-left: 0.5rem; font-size: 0.85rem; font-weight: 500;"></span>
+            </div>
+        </div>
+
+        <!-- Quick Stats Grid -->
+        <div class="grid-stats">
+            <div class="stat-card info">
+                <div class="stat-label">Leads Scraped</div>
+                <div class="stat-val">{{ stats.leads }}</div>
+            </div>
+            <div class="stat-card success">
+                <div class="stat-label">Emails Sent</div>
+                <div class="stat-val">{{ stats.sent }}</div>
+            </div>
+            <div class="stat-card warning">
+                <div class="stat-label">Replies Received</div>
+                <div class="stat-val">{{ stats.replied }}</div>
+            </div>
+            <div class="stat-card success">
+                <div class="stat-label">Meetings Booked</div>
+                <div class="stat-val">{{ stats.booked }}</div>
+            </div>
+        </div>
+
+        <!-- Quick Action Cards (Partner friendly) -->
+        <h2 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 1.5rem;">What would you like to do?</h2>
+        <div class="grid-actions">
+            <a href="/search" class="action-card">
+                <div class="action-icon">🔍</div>
+                <div class="action-title">Find App Developers</div>
+                <div class="action-desc">Search App Store & Google Play to gather fresh lead lists and contact emails.</div>
+                <span class="btn" style="pointer-events: none;">Get Searching</span>
+            </a>
+
+            <a href="/compose" class="action-card">
+                <div class="action-icon">✉️</div>
+                <div class="action-title">Send Pitch Emails</div>
+                <div class="action-desc">Pick your target developers, load a template, and send outreach emails in bulk.</div>
+                <span class="btn" style="pointer-events: none;">Write Pitch</span>
+            </a>
+
+            <a href="/tracker" class="action-card">
+                <div class="action-icon">📊</div>
+                <div class="action-title">Outreach Tracker</div>
+                <div class="action-desc">Track sent emails, log developer replies, and manage booked meeting statuses.</div>
+                <span class="btn" style="pointer-events: none;">Track Results</span>
+            </a>
+        </div>
+
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

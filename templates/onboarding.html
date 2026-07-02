@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome - Outreach Suite</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body style="display: flex; align-items: center; min-height: 100vh; padding-bottom: 0; background-color: var(--bg-primary);">
+
+    <div class="app-container" style="max-width: 600px; width: 100%;">
+        <div class="card" style="margin-bottom: 0;">
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <h1 style="font-size: 2.25rem; font-weight: 800; margin-bottom: 0.5rem; color: var(--accent);">Outreach Suite</h1>
+                <p style="color: var(--text-secondary);">Connect your email account to start sending personalized pitches to developers.</p>
+            </div>
+
+            <!-- Tabs -->
+            <div style="display: flex; gap: 0.5rem; background-color: var(--bg-primary); padding: 0.25rem; border-radius: 0.5rem; margin-bottom: 2rem; border: 1px solid var(--border-color);">
+                <button id="tab-gmail-btn" onclick="switchTab('gmail')" class="btn" style="flex: 1; font-size: 0.9rem;">Gmail (Recommended)</button>
+                <button id="tab-smtp-btn" onclick="switchTab('smtp')" class="btn btn-secondary" style="flex: 1; font-size: 0.9rem; border: none;">Other Email (Mail.ru, etc.)</button>
+            </div>
+
+            <!-- Gmail Form -->
+            <div id="gmail-section">
+                <div style="background-color: var(--bg-tertiary); padding: 1.25rem; border-radius: 0.5rem; margin-bottom: 1.5rem; border-left: 4px solid var(--accent); font-size: 0.9rem; line-height: 1.6;">
+                    <strong style="color: var(--text-primary); display: block; margin-bottom: 0.5rem;">💡 How to get a Gmail App Password:</strong>
+                    <ol style="margin-left: 1.25rem; color: var(--text-secondary);">
+                        <li>Open <a href="https://myaccount.google.com" target="_blank" style="color: var(--accent); text-decoration: underline;">myaccount.google.com</a> in a new tab.</li>
+                        <li>Search for <strong>"App Passwords"</strong> in the search bar.</li>
+                        <li>Select <strong>"Other (Custom name)"</strong>, name it "Outreach Suite", and click **Generate**.</li>
+                        <li>Copy the 16-character code (e.g. <code style="background-color: var(--bg-primary); padding: 2px 4px; border-radius: 4px; color: var(--text-primary);">xxxx xxxx xxxx xxxx</code>).</li>
+                    </ol>
+                </div>
+
+                <form onsubmit="saveGmail(event)">
+                    <div class="form-group">
+                        <label>Account Label (e.g., My Personal Gmail)</label>
+                        <input type="text" id="gmail-label" value="Primary Gmail" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Your Gmail Address</label>
+                        <input type="email" id="gmail-email" placeholder="luke@gmail.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Gmail App Password</label>
+                        <input type="password" id="gmail-password" placeholder="16-character app password" required autocomplete="off">
+                    </div>
+                    <button type="submit" id="gmail-submit-btn" class="btn" style="width: 100%; margin-top: 1rem;">
+                        Save & Get Started
+                    </button>
+                </form>
+            </div>
+
+            <!-- SMTP Form -->
+            <div id="smtp-section" style="display: none;">
+                <form onsubmit="saveSMTP(event)">
+                    <div class="form-group">
+                        <label>Account Label (e.g., Mail.ru)</label>
+                        <input type="text" id="smtp-label" placeholder="My Mail.ru" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="smtp-email" placeholder="luke@mail.ru" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password or App Password</label>
+                        <input type="password" id="smtp-password" required autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label>SMTP Host</label>
+                        <input type="text" id="smtp-host" placeholder="smtp.mail.ru" required>
+                    </div>
+                    <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label>SMTP Port</label>
+                            <input type="number" id="smtp-port" value="465" required>
+                        </div>
+                        <div>
+                            <label>Quick Presets</label>
+                            <select onchange="applyPreset(this.value)">
+                                <option value="">Custom SMTP</option>
+                                <option value="mailru">Mail.ru (Port 465)</option>
+                                <option value="outlook">Outlook (Port 587)</option>
+                                <option value="yahoo">Yahoo (Port 465)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" id="smtp-submit-btn" class="btn" style="width: 100%; margin-top: 1rem;">
+                        Save & Get Started
+                    </button>
+                </form>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script>
+        function switchTab(tab) {
+            const gmailBtn = document.getElementById('tab-gmail-btn');
+            const smtpBtn = document.getElementById('tab-smtp-btn');
+            const gmailSec = document.getElementById('gmail-section');
+            const smtpSec = document.getElementById('smtp-section');
+
+            if (tab === 'gmail') {
+                gmailBtn.className = 'btn';
+                smtpBtn.className = 'btn btn-secondary';
+                gmailSec.style.display = 'block';
+                smtpSec.style.display = 'none';
+            } else {
+                gmailBtn.className = 'btn btn-secondary';
+                smtpBtn.className = 'btn';
+                gmailSec.style.display = 'none';
+                smtpSec.style.display = 'block';
+            }
+        }
+
+        function applyPreset(preset) {
+            const hostInput = document.getElementById('smtp-host');
+            const portInput = document.getElementById('smtp-port');
+            const labelInput = document.getElementById('smtp-label');
+
+            if (preset === 'mailru') {
+                hostInput.value = 'smtp.mail.ru';
+                portInput.value = '465';
+                labelInput.value = 'My Mail.ru';
+            } else if (preset === 'outlook') {
+                hostInput.value = 'smtp.office365.com';
+                portInput.value = '587';
+                labelInput.value = 'My Outlook';
+            } else if (preset === 'yahoo') {
+                hostInput.value = 'smtp.mail.yahoo.com';
+                portInput.value = '465';
+                labelInput.value = 'My Yahoo';
+            }
+        }
+
+        async function saveGmail(e) {
+            e.preventDefault();
+            const btn = document.getElementById('gmail-submit-btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<span class="spinner"></span> Testing connection...`;
+            btn.disabled = true;
+
+            const email = document.getElementById('gmail-email').value.trim();
+            const app_password = document.getElementById('gmail-password').value.replace(/\s+/g, '');
+            const label = document.getElementById('gmail-label').value.trim();
+
+            try {
+                const res = await apiCall('/api/setup/gmail', 'POST', { email, app_password, label });
+                if (res.ok) {
+                    window.location.href = '/';
+                } else {
+                    alert(res.error || 'Connection failed. Double check your email and app password.');
+                }
+            } catch (err) {
+                alert('Error: ' + err.message);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function saveSMTP(e) {
+            e.preventDefault();
+            const btn = document.getElementById('smtp-submit-btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<span class="spinner"></span> Testing connection...`;
+            btn.disabled = true;
+
+            const email = document.getElementById('smtp-email').value.trim();
+            const password = document.getElementById('smtp-password').value;
+            const label = document.getElementById('smtp-label').value.trim();
+            const smtp_host = document.getElementById('smtp-host').value.trim();
+            const smtp_port = parseInt(document.getElementById('smtp-port').value);
+
+            try {
+                const res = await apiCall('/api/setup/smtp', 'POST', { email, password, label, smtp_host, smtp_port });
+                if (res.ok) {
+                    window.location.href = '/';
+                } else {
+                    alert(res.error || 'Connection failed. Check your SMTP host, port, credentials, and firewall.');
+                }
+            } catch (err) {
+                alert('Error: ' + err.message);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

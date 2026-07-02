@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Outreach Tracker - Outreach Suite</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Navigation Header -->
+        <header>
+            <a href="/" class="logo">🚀 Outreach<span>Suite</span></a>
+            <nav>
+                <a href="/">Dashboard</a>
+                <a href="/search">Find Developers</a>
+                <a href="/compose">Send Emails</a>
+                <a href="/tracker" class="active">Tracker</a>
+                <a href="/settings">Settings</a>
+            </nav>
+        </header>
+
+        <!-- Actions Bar -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h2 style="font-size: 1.5rem; font-weight: 700; margin: 0;">Outreach Tracker</h2>
+            <div style="display: flex; gap: 1rem; align-items: center;">
+                <button id="sync-btn" onclick="triggerSync()" class="btn btn-secondary">
+                    🔄 Sync Shared DB
+                </button>
+                <span id="sync-status-text" style="font-size: 0.9rem; color: var(--success); font-weight: 500;"></span>
+                <a href="/api/export/csv" class="btn btn-success">📥 Download CSV</a>
+            </div>
+        </div>
+
+        <!-- Tracker Table -->
+        {% if not campaigns %}
+        <div class="card" style="text-align: center; padding: 4rem 2rem;">
+            <div style="font-size: 3rem; margin-bottom: 1.5rem;">📊</div>
+            <h2 style="margin-bottom: 1rem;">No tracked outreach campaigns</h2>
+            <p style="color: var(--text-secondary); max-width: 480px; margin: 0 auto 2rem;">When you send emails to developers, their status and followups will show up here.</p>
+            <a href="/compose" class="btn">✉️ Compose & Send Emails</a>
+        </div>
+        {% else %}
+        <div class="card" style="padding: 0; overflow-x: auto; border-radius: 0.75rem;">
+            <table style="margin-top: 0;">
+                <thead>
+                    <tr>
+                        <th>App Name</th>
+                        <th>Developer</th>
+                        <th>Sent From</th>
+                        <th>Date Sent</th>
+                        <th>Template</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in campaigns %}
+                    <tr>
+                        <td><strong>{{ c.app_name }}</strong></td>
+                        <td>
+                            <div>{{ c.developer_name }}</div>
+                            <span style="font-size: 0.8rem; color: var(--text-secondary);">{{ c.dev_email }}</span>
+                        </td>
+                        <td>{{ c.sender_email }}</td>
+                        <td>{{ c.sent_at.split('T')[0] if c.sent_at else 'Failed' }}</td>
+                        <td>{{ c.template_name }}</td>
+                        <td>
+                            <span id="badge-{{ c.id }}" class="badge badge-{{ c.status }}">{{ c.status }}</span>
+                        </td>
+                        <td>
+                            <select onchange="updateStatus({{ c.id }}, this.value)" style="width: auto; padding: 0.35rem 0.5rem; font-size: 0.85rem;">
+                                <option value="sent" {{ 'selected' if c.status == 'sent' else '' }}>Sent</option>
+                                <option value="replied" {{ 'selected' if c.status == 'replied' else '' }}>Replied 💬</option>
+                                <option value="booked" {{ 'selected' if c.status == 'booked' else '' }}>Booked Call ✅</option>
+                                <option value="failed" {{ 'selected' if c.status == 'failed' else '' }}>Failed</option>
+                            </select>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script>
+        async function updateStatus(campaignId, newStatus) {
+            try {
+                const res = await apiCall(`/api/campaigns/${campaignId}/status`, 'POST', { status: newStatus });
+                if (res.ok) {
+                    const badge = document.getElementById(`badge-${campaignId}`);
+                    if (badge) {
+                        badge.className = `badge badge-${newStatus}`;
+                        badge.innerText = newStatus;
+                    }
+                } else {
+                    alert('Could not update status');
+                }
+            } catch (e) {
+                alert('Connection error: ' + e.message);
+            }
+        }
+    </script>
+</body>
+</html>

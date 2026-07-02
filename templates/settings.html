@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - Outreach Suite</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Navigation Header -->
+        <header>
+            <a href="/" class="logo">🚀 Outreach<span>Suite</span></a>
+            <nav>
+                <a href="/">Dashboard</a>
+                <a href="/search">Find Developers</a>
+                <a href="/compose">Send Emails</a>
+                <a href="/tracker">Tracker</a>
+                <a href="/settings" class="active">Settings</a>
+            </nav>
+        </header>
+
+        <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 2rem; align-items: start;">
+            
+            <!-- Left Side: Profile & Email Accounts -->
+            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                
+                <!-- General Settings -->
+                <div class="card" style="padding: 1.5rem;">
+                    <h3 class="card-title" style="margin-bottom: 1.25rem;">General Settings</h3>
+                    <form onsubmit="saveGeneralSettings(event)">
+                        <div class="form-group">
+                            <label>Your Name (Used in email signature)</label>
+                            <input type="text" id="setting-name" value="{{ sender_name }}" placeholder="Luke">
+                        </div>
+                        <div class="form-group">
+                            <label>Calendly / Booking Link</label>
+                            <input type="text" id="setting-calendly" value="{{ calendly }}" placeholder="https://calendly.com/your-username/15min">
+                        </div>
+                        <button type="submit" class="btn">Save Profile Settings</button>
+                    </form>
+                </div>
+
+                <!-- Email Accounts -->
+                <div class="card" style="padding: 1.5rem;">
+                    <h3 class="card-title" style="margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center;">
+                        Email Accounts
+                        <a href="/onboarding" class="btn btn-secondary" style="font-size: 0.8rem; padding: 0.4rem 0.8rem;">+ Add Account</a>
+                    </h3>
+                    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                        {% for acc in accounts %}
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background-color: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 0.5rem;">
+                            <div>
+                                <strong>{{ acc.label }}</strong>
+                                <span style="display: block; font-size: 0.8rem; color: var(--text-secondary);">{{ acc.email }} ({{ acc.provider }})</span>
+                            </div>
+                            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                                {% if acc.is_default %}
+                                <span class="badge badge-booked">Default</span>
+                                {% else %}
+                                <button onclick="setDefaultAccount({{ acc.id }})" class="btn btn-secondary" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">Set Default</button>
+                                {% endif %}
+                                <button onclick="deleteAccount({{ acc.id }})" class="btn btn-danger" style="font-size: 0.8rem; padding: 0.3rem 0.6rem; border: none;">Delete</button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Side: Shared Database (Supabase) Setup -->
+            <div class="card" style="padding: 1.5rem;">
+                <h3 class="card-title" style="margin-bottom: 1.25rem;">Shared Database (Supabase)</h3>
+                <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.25rem; line-height: 1.5;">
+                    Add your Supabase details once. After saving, you and your partner can sync lead sheets and statuses dynamically with one click.
+                </p>
+                <form onsubmit="saveSupabaseSettings(event)">
+                    <div class="form-group">
+                        <label>Supabase URL</label>
+                        <input type="text" id="setting-sb-url" value="{{ supabase_url }}" placeholder="https://xxxx.supabase.co">
+                    </div>
+                    <div class="form-group">
+                        <label>Supabase Anon Key</label>
+                        <input type="password" id="setting-sb-key" value="{{ supabase_key }}" placeholder="Anon/Public key">
+                    </div>
+                    <button type="submit" class="btn" style="width: 100%;">Connect & Save</button>
+                </form>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script>
+        async function saveGeneralSettings(e) {
+            e.preventDefault();
+            const sender_name = document.getElementById('setting-name').value.trim();
+            const calendly_link = document.getElementById('setting-calendly').value.trim();
+
+            try {
+                const res = await apiCall('/api/settings', 'POST', { sender_name, calendly_link });
+                if (res.ok) {
+                    alert('Profile settings updated successfully! ✅');
+                } else {
+                    alert('Failed to save settings.');
+                }
+            } catch (err) {
+                alert('Error: ' + err.message);
+            }
+        }
+
+        async function saveSupabaseSettings(e) {
+            e.preventDefault();
+            const url = document.getElementById('setting-sb-url').value.trim();
+            const key = document.getElementById('setting-sb-key').value.trim();
+
+            if (!url || !key) {
+                alert('Please provide both a URL and an Anon Key.');
+                return;
+            }
+
+            try {
+                const res = await apiCall('/api/settings/supabase', 'POST', { url, key });
+                if (res.ok) {
+                    alert('Supabase credentials saved successfully! Click Sync anywhere to upload your leads.');
+                    window.location.reload();
+                } else {
+                    alert('Failed to save Supabase credentials: ' + res.error);
+                }
+            } catch (err) {
+                alert('Error: ' + err.message);
+            }
+        }
+
+        async function setDefaultAccount(id) {
+            try {
+                const res = await apiCall(`/api/accounts/${id}/default`, 'POST');
+                if (res.ok) {
+                    window.location.reload();
+                }
+            } catch (e) {
+                alert('Error: ' + e.message);
+            }
+        }
+
+        async function deleteAccount(id) {
+            if (!confirm('Are you sure you want to remove this email account?')) return;
+            try {
+                const res = await apiCall(`/api/accounts/${id}`, 'DELETE');
+                if (res.ok) {
+                    window.location.reload();
+                }
+            } catch (e) {
+                alert('Error: ' + e.message);
+            }
+        }
+    </script>
+</body>
+</html>
